@@ -210,16 +210,16 @@ function calcTrimix() {
   }
 
   // 압력 계산
-  const ata = +((depth * 0.1) + 1).toFixed(1);
+  const ata = +((depth * 0.1) + 1);
   const endBar = +(((end * 0.1) + 1) * 0.79).toFixed(2);
 
   // 수면 기준
-  const o2_surf = +(1.4 / ata).toFixed(2);
-  const n2_surf = +(endBar / ata).toFixed(2);
+  const o2_surf = Math.floor(((1.4 / ata) + Number.EPSILON) * 100) / 100;
+  const n2_surf = Math.floor(((endBar / ata) + Number.EPSILON) * 100) / 100;
   const he_surf = +(1 - o2_surf - n2_surf).toFixed(2);
 
   // 수심 기준
-  const o2_depth = +1.4.toFixed(2);
+  const o2_depth = +1.40;
   const n2_depth = +endBar.toFixed(2);
   const he_depth = +(ata - o2_depth - n2_depth).toFixed(2);
 

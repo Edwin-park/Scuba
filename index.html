@@ -170,8 +170,9 @@
     const used_main = (P1 - P2) * 22;
     const used_deco = (deco1 + deco2 + deco3) * 11;
     const atm = depth / 10 + 1;
-    const rmv = used_main / time / atm;
     const total = used_main + used_deco;
+    const rmv = total / time / atm;
+
     rd_output.textContent = `총 사용량: ${total} L\n(메인 ${used_main} L + 데코 ${used_deco} L)\nRMV: ${rmv.toFixed(1)} L/min`;
   }
 

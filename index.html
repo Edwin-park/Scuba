@@ -43,6 +43,9 @@
       padding: 10px;
       border-radius: 4px;
     }
+    .tank-row { display: flex; gap: 8px; }
+    .tank-row label { flex: 1; font-size: 0.85em; color: #555; }
+    .tank-row input { margin: 4px 0 8px; }
   </style>
 </head>
 <body>
@@ -69,20 +72,39 @@
   </div>
 
   <div id="rmv-double" class="tab-content">
-    <h3>RMV 계산기 (더블탱크 22L + 데코탱크 11L)</h3>
-    <input id="rd_in" placeholder="입수 압력 (bar)" type="number" />
-    <input id="rd_out" placeholder="출수 압력 (bar)" type="number" />
-    <input id="rd_depth" placeholder="평균 수심 (m)" type="number" />
-    <input id="rd_time" placeholder="다이빙 시간 (분)" type="number" />
+    <h3>RMV 계산기 (더블 + 스테이지 + 데코)</h3>
+    <input id="rd_depth" placeholder="평균 수심 (m)" type="number" inputmode="decimal" />
+    <input id="rd_time" placeholder="다이빙 시간 (분)" type="number" inputmode="decimal" />
+    <h4>더블탱크</h4>
+    <div class="tank-row">
+      <label>용량 (L)<input id="main_vol" type="number" inputmode="decimal" value="22.2" /></label>
+      <label>입수 (bar)<input id="main_in" type="number" inputmode="decimal" /></label>
+      <label>출수 (bar)<input id="main_out" type="number" inputmode="decimal" /></label>
+    </div>
+    <h4>스테이지</h4>
+    <div class="tank-row">
+      <label>용량 (L)<input id="stage_vol" type="number" inputmode="decimal" value="11.1" /></label>
+      <label>입수 (bar)<input id="stage_in" type="number" inputmode="decimal" /></label>
+      <label>출수 (bar)<input id="stage_out" type="number" inputmode="decimal" /></label>
+    </div>
     <h4>데코탱크 1</h4>
-    <input id="deco1_in" placeholder="입수 압력 (bar)" type="number" />
-    <input id="deco1_out" placeholder="출수 압력 (bar)" type="number" />
+    <div class="tank-row">
+      <label>용량 (L)<input id="deco1_vol" type="number" inputmode="decimal" value="11.1" /></label>
+      <label>입수 (bar)<input id="deco1_in" type="number" inputmode="decimal" /></label>
+      <label>출수 (bar)<input id="deco1_out" type="number" inputmode="decimal" /></label>
+    </div>
     <h4>데코탱크 2</h4>
-    <input id="deco2_in" placeholder="입수 압력 (bar)" type="number" />
-    <input id="deco2_out" placeholder="출수 압력 (bar)" type="number" />
+    <div class="tank-row">
+      <label>용량 (L)<input id="deco2_vol" type="number" inputmode="decimal" value="11.1" /></label>
+      <label>입수 (bar)<input id="deco2_in" type="number" inputmode="decimal" /></label>
+      <label>출수 (bar)<input id="deco2_out" type="number" inputmode="decimal" /></label>
+    </div>
     <h4>데코탱크 3</h4>
-    <input id="deco3_in" placeholder="입수 압력 (bar)" type="number" />
-    <input id="deco3_out" placeholder="출수 압력 (bar)" type="number" />
+    <div class="tank-row">
+      <label>용량 (L)<input id="deco3_vol" type="number" inputmode="decimal" value="11.1" /></label>
+      <label>입수 (bar)<input id="deco3_in" type="number" inputmode="decimal" /></label>
+      <label>출수 (bar)<input id="deco3_out" type="number" inputmode="decimal" /></label>
+    </div>
     <button onclick="calcRMVDouble()">계산</button>
     <div id="rd_output" class="output"></div>
   </div>
@@ -160,20 +182,37 @@
   }
 
   function calcRMVDouble() {
-    const P1 = parseFloat(rd_in.value);
-    const P2 = parseFloat(rd_out.value);
-    const depth = parseFloat(rd_depth.value);
-    const time = parseFloat(rd_time.value);
-    const deco1 = (parseFloat(deco1_in.value) - parseFloat(deco1_out.value)) || 0;
-    const deco2 = (parseFloat(deco2_in.value) - parseFloat(deco2_out.value)) || 0;
-    const deco3 = (parseFloat(deco3_in.value) - parseFloat(deco3_out.value)) || 0;
-    const used_main = (P1 - P2) * 22;
-    const used_deco = (deco1 + deco2 + deco3) * 11;
+    const num = id => parseFloat(document.getElementById(id).value);
+    const tanks = [
+      ['main', '더블탱크'], ['stage', '스테이지'],
+      ['deco1', '데코탱크 1'], ['deco2', '데코탱크 2'], ['deco3', '데코탱크 3']
+    ];
+    const depth = num('rd_depth');
+    const time = num('rd_time');
+    if (isNaN(depth) || isNaN(time) || time <= 0) {
+      rd_output.textContent = "평균 수심과 다이빙 시간을 입력하세요.";
+      return;
+    }
+    let total = 0;
+    const lines = [];
+    for (const [key, name] of tanks) {
+      const vol = num(key + '_vol'), pin = num(key + '_in'), pout = num(key + '_out');
+      if (isNaN(pin) && isNaN(pout)) continue;
+      if (isNaN(vol) || isNaN(pin) || isNaN(pout)) {
+        rd_output.textContent = `${name}: 용량·입수·출수를 모두 입력하세요.`;
+        return;
+      }
+      const used = (pin - pout) * vol;
+      total += used;
+      lines.push(`${name}: ${pin - pout} bar × ${vol} L = ${used.toFixed(1)} L`);
+    }
+    if (!lines.length) {
+      rd_output.textContent = "탱크를 하나 이상 입력하세요.";
+      return;
+    }
     const atm = depth / 10 + 1;
-    const total = used_main + used_deco;
     const rmv = total / time / atm;
-
-    rd_output.textContent = `총 사용량: ${total} L\n(메인 ${used_main} L + 데코 ${used_deco} L)\nRMV: ${rmv.toFixed(1)} L/min`;
+    rd_output.textContent = `${lines.join('\n')}\n\n총 사용량: ${total.toFixed(1)} L\nRMV: ${rmv.toFixed(1)} L/min`;
   }
 
   function calcNitrox() {
